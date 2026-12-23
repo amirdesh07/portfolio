@@ -10,6 +10,7 @@ const navLinks = [
   { label: "Projects", href: "/#projects" },
   { label: "Pricing", href: "/#pricing" },
   { label: "Contact", href: "/#contact" },
+  { label: "Admin", href: "/admin" },
 ];
 
 export function Navbar() {
@@ -97,6 +98,7 @@ export function Navbar() {
             className="md:hidden text-muted hover:text-foreground transition-colors relative w-6 h-6"
             onClick={() => setMobileOpen(!mobileOpen)}
             aria-label="Toggle menu"
+            aria-expanded={mobileOpen}
           >
             <motion.span
               className="absolute left-0 w-6 h-px bg-current"
@@ -134,7 +136,7 @@ export function Navbar() {
               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
               className="md:hidden mt-2 rounded-2xl border border-glass-border bg-glass-bg backdrop-blur-xl backdrop-saturate-[1.8] overflow-hidden"
             >
-              <div className="flex flex-col p-6 gap-4">
+              <div className="flex max-h-[calc(100dvh-7rem)] flex-col gap-4 overflow-y-auto p-6" data-lenis-prevent>
                 {navLinks.map((link, i) => (
                   <motion.div
                     key={link.href}
