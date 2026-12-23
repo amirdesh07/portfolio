@@ -1,5 +1,6 @@
 "use client";
 
+import { PackageEditor } from "@/components/PackageEditor";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { db, fields, readCounts, type Counts } from "@/lib/stats";
@@ -81,6 +82,7 @@ export default function Admin() {
             </form>
           )}
         </section>
+        {counts && <PackageEditor />}
       </div>
     </main>
   );

@@ -1,32 +1,32 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ScrollReveal } from "./ScrollReveal";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
-export function PricingForm() {
+import { formatPrice, type Package } from "@/lib/packages";
+
+function packageLabel(plan: Package) {
+  return plan.name + " Plan (" + formatPrice(plan.price) + ")";
+}
+
+export function PricingForm({ plans }: { plans: Package[] }) {
   const [formState, setFormState] = useState({
     name: "",
     email: "",
     organization: "",
     phone: "",
     city: "",
-    plan: "standard",
   });
   const [isSending, setIsSending] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
-  const searchParams = useSearchParams();
-
-  useEffect(() => {
-    const plan = searchParams.get("plan");
-    if (plan && ["basic", "standard", "premium"].includes(plan)) {
-      setFormState((prev) => ({ ...prev, plan }));
-    }
-  }, [searchParams]);
-
+  const [submittedPlan, setSubmittedPlan] = useState("");
+  const router = useRouter();
+  const requested = useSearchParams().get("plan");
+  const selected = plans.find(plan => plan.id === requested) ?? plans.find(plan => plan.id === "standard");
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!selected) return;
     setIsSending(true);
 
     try {
@@ -39,12 +39,9 @@ export function PricingForm() {
         "Organization_Name": formState.organization,
         "Phone_Number": formState.phone,
         "City": formState.city,
-        "Select_Package": formState.plan === "basic" ? "Basic Plan (₹3,999)" : 
-                          formState.plan === "standard" ? "Standard Plan (₹9,999)" : 
-                          "Premium Plan (₹19,999)"
+        "Select_Package": packageLabel(selected)
       };
 
-      const body = new URLSearchParams(payload).toString();
 
       // Using POST as required by your script's doPost function
       // Passing URLSearchParams directly allows the browser to set the correct Content-Type automatically
@@ -55,8 +52,8 @@ export function PricingForm() {
       });
 
       setIsSending(false);
-      setIsSuccess(true);
-      setTimeout(() => setIsSuccess(false), 5000);
+      setSubmittedPlan(selected.name);
+      setTimeout(() => setSubmittedPlan(""), 5000);
       
       setFormState({
         name: "",
@@ -64,7 +61,6 @@ export function PricingForm() {
         organization: "",
         phone: "",
         city: "",
-        plan: "standard",
       });
     } catch (error) {
       console.error("Submission error:", error);
@@ -173,13 +169,13 @@ export function PricingForm() {
                 <div className="relative">
                   <select
                     id="reg-plan"
-                    value={formState.plan}
-                    onChange={(e) => setFormState(s => ({ ...s, plan: e.target.value }))}
+                    value={selected?.id ?? ""}
+                    onChange={(e) => router.replace("/pricing?plan=" + e.target.value + "#registration", { scroll: false })}
                     className="w-full px-4 py-3.5 rounded-2xl bg-background/50 border border-border/50 focus:border-accent/50 focus:ring-2 focus:ring-accent/10 outline-none transition-all duration-300 appearance-none cursor-pointer text-foreground"
                   >
-                    <option value="basic" className="bg-card">Basic Plan (₹3,999)</option>
-                    <option value="standard" className="bg-card">Standard Plan (₹9,999)</option>
-                    <option value="premium" className="bg-card">Premium Plan (₹19,999)</option>
+                    {plans.map(plan => (
+                      <option key={plan.id} value={plan.id} className="bg-card">{packageLabel(plan)}</option>
+                    ))}
                   </select>
                   <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-muted/50">
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -192,7 +188,7 @@ export function PricingForm() {
 
             <motion.button
               type="submit"
-              disabled={isSending}
+              disabled={isSending || !plans.length}
               whileHover={{ scale: 1.01 }}
               whileTap={{ scale: 0.99 }}
               className="w-full py-4.5 rounded-2xl bg-accent text-background font-bold text-lg hover:bg-accent/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-xl shadow-accent/20 mt-6 relative overflow-hidden group/btn"
@@ -216,7 +212,7 @@ export function PricingForm() {
         </ScrollReveal>
 
         <AnimatePresence>
-          {isSuccess && (
+          {submittedPlan && (
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -224,7 +220,7 @@ export function PricingForm() {
               className="mt-8 p-6 rounded-2xl bg-green-500/10 border border-green-500/20 text-green-500 text-center font-medium shadow-lg shadow-green-500/5 backdrop-blur-sm"
             >
               <div className="text-xl mb-1">Successful!</div>
-              <p className="text-sm opacity-80 text-green-500/80">Thank you for choosing the {formState.plan.charAt(0).toUpperCase() + formState.plan.slice(1)} plan. I&apos;ll contact you shortly!</p>
+              <p className="text-sm opacity-80 text-green-500/80">Thank you for choosing the {submittedPlan} plan. I&apos;ll contact you shortly!</p>
             </motion.div>
           )}
         </AnimatePresence>
