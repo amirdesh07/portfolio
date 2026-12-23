@@ -9,10 +9,12 @@ const input = "mt-2 w-full rounded-xl border border-border bg-background px-4 py
 
 export default function Admin() {
   const [counts, setCounts] = useState<Counts | null>(null);
+  const [panel, setPanel] = useState<"stats" | "pricing">("stats");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
   async function signOut() {
+    setPanel("stats");
     setCounts(null);
     setMessage("");
     await db?.auth.signOut({ scope: "local" });
@@ -58,7 +60,23 @@ export default function Admin() {
           <Link href="/">Back to portfolio</Link>
           {counts && <button disabled={busy} onClick={signOut}>Sign out</button>}
         </div>
-        <section className="rounded-3xl border border-border bg-card/70 p-6 sm:p-9">
+        {counts && (
+          <div role="group" aria-label="Admin sections" className="mb-5 grid grid-cols-2 gap-1 rounded-2xl border border-border bg-card p-1">
+            {(["stats", "pricing"] as const).map(section => (
+              <button
+                key={section}
+                type="button"
+                aria-pressed={panel === section}
+                aria-controls={section}
+                onClick={() => setPanel(section)}
+                className="rounded-xl px-2 py-3 text-sm font-semibold text-muted hover:text-foreground aria-pressed:bg-accent aria-pressed:text-background"
+              >
+                {section === "stats" ? "Portfolio stats" : "Pricing packages"}
+              </button>
+            ))}
+          </div>
+        )}
+        <section id="stats" hidden={panel !== "stats"} className="rounded-3xl border border-border bg-card/70 p-6 sm:p-9">
           <p className="font-mono text-xs uppercase tracking-widest text-accent">Amir D. / Admin</p>
           <h1 className="mt-3 mb-6 text-3xl font-bold">{counts ? "Portfolio stats" : "Sign in"}</h1>
           {!db ? <p>Connect Supabase to enable editing. See ADMIN.md in the project.</p> : (
@@ -82,7 +100,7 @@ export default function Admin() {
             </form>
           )}
         </section>
-        {counts && <PackageEditor />}
+        {counts && <div id="pricing" hidden={panel !== "pricing"}><PackageEditor /></div>}
       </div>
     </main>
   );
